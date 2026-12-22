@@ -103,8 +103,8 @@ note = "15-byte frame assembler under the websocket receive path"
 name = "BuildDepotDependency"
 kind = "callee"
 of_anchor = ["branches/public/buildid"]
-span = 29
-note = "29-byte dependency builder used by the build-branch reader"
+span = 30
+note = "30-byte dependency builder used by the build-branch reader (was 29; 1797451042 adds a push of another callee-saved register)"
 
 [[hook]]
 name = "CUtlBufferEnsureCapacity"
@@ -138,8 +138,8 @@ note = "CKeyValues::FindKey(StringView): 15-byte prologue fragment of the chaine
 name = "KeyValues_ReadAsBinary"
 kind = "callee"
 of = "LoadPackage"
-span = 19
-note = "19-byte binary KeyValues reader; LoadPackage is the anchored caller"
+span = 27
+note = "27-byte binary KeyValues reader; LoadPackage is the anchored caller (was 19; 1797451042 adds two saved registers to the prologue)"
 
 [[hook]]
 name = "OptedInMask"
@@ -178,8 +178,8 @@ note = "leaf thunk (no .pdata); the only leaf callee of the callback sender"
 [[hook]]
 name = "GetAppIDForCurrentPipe"
 kind = "callee"
-of_anchor = ["m_mapCDNServerAddresses.HasElement( item.m_requestType )"]
+of_anchor = ["CAPIJobChangeNumOpenSlots"]
 leaf_only = true
 min_callers = 100
-note = "leaf thunk, 286 callers, no literal/vtable/ptr-ref of its own. Anchor is the CDN request path, whose only leaf callee is this pipe->appid accessor; min_callers is a second, independent constraint (runner-up in the same position has 15)"
+note = "leaf thunk, 288 callers, no literal/vtable/ptr-ref of its own. Anchor is the CAPIJobChangeNumOpenSlots job path, whose only leaf callee is this pipe->appid accessor; min_callers is a second, independent constraint. (1797451042 removed the old `m_mapCDNServerAddresses.HasElement( item.m_requestType )` assertion literal)"
 

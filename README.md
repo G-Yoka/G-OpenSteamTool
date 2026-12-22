@@ -5,7 +5,7 @@
 
 Windows 上的 OpenSteamTool 桌面管理器：装组件、配游戏 Lua、生成数据通道、管下载通道、下载创意工坊内容、看日志，全在一个窗口里完成。
 
-- 当前版本：**v0.15.5**
+- 当前版本：**v0.15.6**
 - 系统要求：Windows 10 / 11 x64
 - 下载：[GitHub Releases](https://github.com/G-Yoka/G-OpenSteamTool/releases/latest)（便携单文件，DLL 已内嵌）
 
@@ -102,7 +102,10 @@ Key 属于 DLC 的**内容 Depot 行**（例如 `4575721`），不在 DLC 的 Ap
 不是。只有 `OpenSteamTool.dll` 必须进入 Steam 进程；另外两个是代理加载器，哪条通道被触发取决于本次启动环境。
 
 **Steam 更新后游戏打不开 / 下载失败？**
-先到「数据通道」点「全部生成」，重启 Steam。下载报「无互联网连接」见[这份排查说明](docs/NO_INTERNET.md)。
+先到「组件」页点「安装或修复」，再到「数据通道」点「全部生成」，重启 Steam。下载报「无互联网连接」见[这份排查说明](docs/NO_INTERNET.md)。
+
+**Steam 更新后启动弹出「Steam - 致命错误：Failed to load steamui.dll」？**
+旧版 `dwmapi.dll` 代理的转发在新版 Steam 上会解析回自己，`steamui.dll` 因此加载失败。升级到 v0.15.6 后到「组件」页点「安装或修复」，再到「数据通道」点「全部生成」。Steam 暂时打不开时，可以先删除 Steam 根目录的 `dwmapi.dll` 用系统自带的 dwmapi 启动，再回来安装组件。
 
 **工具会联网上传我的配置吗？**
 不会。游戏本体用的 Depot Key 只在本地读取和写入，不写日志、不上传；工具本身没有应用内更新或遥测。只有在你主动下载创意工坊内容且本地缺少 Key 时，才会按设置里的 `[workshop] key_url` 查询一次公开密钥库（可留空禁用）。

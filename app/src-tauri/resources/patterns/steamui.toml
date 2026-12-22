@@ -64,8 +64,8 @@ note = "20-byte lookup helper; unique callee of that size under the anchored met
 name = "MarkAppChange"
 kind = "callee"
 of_anchor = ["CInstallManager::OnAppUninstalled"]
-span = 11
-note = "11-byte change marker invoked from the uninstall path"
+span = 15
+note = "15-byte change marker invoked from the uninstall path (was 11; 1797451042 adds a push of another callee-saved register)"
 
 [[hook]]
 name = "LoadModuleWithPath"

@@ -3232,3 +3232,31 @@ mod cdn_region_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod bundled_dwmapi_tests {
+    use super::DWMAPI_DLL;
+
+    /// Steam 11.34.72.15 (build 1797451042) made steamui.dll import
+    /// dwmapi.dll!DwmSetWindowAttribute. A bare "DWMAPI.<name>" forwarder
+    /// resolves through the normal search order back to this proxy itself
+    /// (dwmapi is not a KnownDLL): the export never resolves (193) and the
+    /// loader aborts with "Failed to load steamui.dll". Every forwarder must
+    /// point at the real System32 DLL by absolute path.
+    #[test]
+    fn dwmapi_forwarders_are_absolute_system32_paths() {
+        const NEEDLE: &[u8] = b"C:\\Windows\\System32\\dwmapi.";
+        let absolute = DWMAPI_DLL
+            .windows(NEEDLE.len())
+            .filter(|window| *window == NEEDLE)
+            .count();
+        assert_eq!(
+            absolute, 103,
+            "all dwmapi exports must forward to System32 by absolute path"
+        );
+        assert!(
+            !DWMAPI_DLL.windows(b"DWMAPI.".len()).any(|window| window == b"DWMAPI."),
+            "bare DWMAPI.<name> forwarders resolve back to the proxy itself"
+        );
+    }
+}

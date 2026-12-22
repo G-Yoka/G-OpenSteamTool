@@ -1,5 +1,12 @@
 # 版本变更记录
 
+## v0.15.6
+
+- 修复 Steam 客户端 11.34.72.15（build 1797451042）更新后启动报「Steam - 致命错误 / Failed to load steamui.dll」：新版 `steamui.dll` 新增了 `dwmapi.dll!DwmSetWindowAttribute` 静态导入，内置的 `dwmapi.dll` 代理 103 个导出却是 `DWMAPI.<name>` 裸名转发；dwmapi 不在 KnownDLLs，加载器按搜索顺序会解析回 Steam 根目录的代理自己，导出解析失败（193），`steamui.dll` 整个加载中止。现在 103 个转发改为绝对路径 `C:\Windows\System32\dwmapi.<name>`（导出名、序号不变）；源码与重建脚本见 `tools/dwmapi-proxy/`，并新增 `dwmapi_forwarders_are_absolute_system32_paths` 回归测试。
+- 适配 1797451042 的 pattern 规则，让「全部生成」能生成新的三个通道：`steamui` 的 `MarkAppChange` span 11→15；`steamclient` 的 `BuildDepotDependency` span 29→30、`KeyValues_ReadAsBinary` span 19→27；`GetAppIDForCurrentPipe` 的旧锚点字符串被删，改用 `CAPIJobChangeNumOpenSlots` 锚点（`leaf_only` + `min_callers` 仍唯一命中，288 callers）。
+- 已装旧组件的机器：升级后在「组件」页点「安装或修复」换上新 `dwmapi.dll`，再到「数据通道」点「全部生成」。Steam 已被挡住打不开时，可先删除 Steam 根目录的 `dwmapi.dll`（Steam 会走系统自带的 dwmapi 正常启动），再升级工具并安装组件。
+- 版本号在 `package.json`、`tauri.conf.json`、`Cargo.toml`、界面显示四处统一为 `0.15.6`。
+
 ## v0.15.5
 
 - 「一键初始化」改为严格顺序执行：先预检状态 → Steam 正在运行时弹确认「关闭 Steam 并继续 / 取消」→ 关闭并等待 `steam.exe` 退出 → 安装/校验 DLL → 写 `opensteamtool.toml` → 生成三个通道；**任一步失败即停止**，不再出现「组件失败但通道继续写、最后报部分完成」。初始化前 Steam 是运行状态时，完成后自动重新启动 Steam；原本没运行则不擅自启动。
