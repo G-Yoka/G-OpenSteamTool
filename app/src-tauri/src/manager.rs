@@ -1408,17 +1408,14 @@ pub fn discover_depots_from_steam<P: AsRef<Path>>(
         return Err("AppId must be greater than zero".into());
     }
     let steam_dir = validate_steam_dir(steam_dir)?;
-    let appinfo_path = steam_dir.join("appcache").join("appinfo.vdf");
-    let appinfo_data = fs::read(&appinfo_path)
-        .map_err(|err| format!("无法读取 {}: {err}", appinfo_path.display()))?;
-    let appinfo = steam_vdf_parser::parse_appinfo(&appinfo_data)
-        .map_err(|err| format!("无法解析 appinfo.vdf: {err}"))?;
+    let cache = crate::appinfo::load(&steam_dir)?;
+    let appinfo = cache.document;
     let app_key = appid.to_string();
     let app_object = appinfo
         .get(&app_key)
         .and_then(|value| value.as_obj())
         .ok_or_else(|| {
-            format!("appinfo.vdf 中没有 AppId {appid}，请先在 Steam 中打开该游戏页面")
+            format!("appinfo 缓存中没有 AppId {appid}，请先在 Steam 中打开该游戏页面")
         })?;
     let (name, mut depots) = depot_metadata_from_appinfo(app_object);
 
@@ -1464,7 +1461,7 @@ pub fn discover_depots_from_steam<P: AsRef<Path>>(
     }
     if depots.is_empty() {
         return Err(format!(
-            "appinfo.vdf 中没有找到 AppId {appid} 的 Depot 信息"
+            "appinfo 缓存中没有找到 AppId {appid} 的 Depot 信息"
         ));
     }
 
@@ -1500,7 +1497,7 @@ pub fn discover_depots_from_steam<P: AsRef<Path>>(
         name: name.unwrap_or_else(|| format!("App {appid}")),
         depots,
         dlc,
-        app_source: "appcache/appinfo.vdf".into(),
+        app_source: cache.source.to_string(),
         config_found: config_depots.is_some(),
     })
 }
@@ -3027,6 +3024,72 @@ mod depot_discovery_tests {
             .filter(|row| row.group == "dlc")
             .all(|row| row.dlc_appid == Some(200)
                 && row.dlc_name.as_deref() == Some("DLC One")));
+    }
+
+    #[test]
+    fn discover_depots_reads_the_sharded_appinfo_cache() {
+        use crate::appinfo::test_support::{shard, Val};
+
+        let steam = tempfile::tempdir().unwrap();
+        fs::write(steam.path().join("steam.exe"), b"stub").unwrap();
+        let config_dir = steam.path().join("config");
+        fs::create_dir_all(&config_dir).unwrap();
+        let key = "a".repeat(64);
+        fs::write(
+            config_dir.join("config.vdf"),
+            format!(
+                r#""InstallConfigStore" {{ "Software" {{ "Valve" {{ "Steam" {{ "depots" {{ "101" {{ "DecryptionKey" "{key}" }} }} }} }} }} }}"#
+            ),
+        )
+        .unwrap();
+
+        let manifest = |gid: &'static str| {
+            Val::Obj(vec![(
+                "manifests",
+                Val::Obj(vec![("public", Val::Obj(vec![("gid", Val::Str(gid))]))]),
+            )])
+        };
+        let apps = [
+            (
+                100,
+                Val::Obj(vec![(
+                    "appinfo",
+                    Val::Obj(vec![
+                        ("appid", Val::Int(100)),
+                        ("common", Val::Obj(vec![("name", Val::Str("Sharded Game"))])),
+                        ("extended", Val::Obj(vec![("listofdlc", Val::Str("200"))])),
+                        ("depots", Val::Obj(vec![("101", manifest("987654321"))])),
+                    ]),
+                )]),
+            ),
+            (
+                200,
+                Val::Obj(vec![(
+                    "appinfo",
+                    Val::Obj(vec![
+                        ("common", Val::Obj(vec![("name", Val::Str("Sharded DLC"))])),
+                        ("depots", Val::Obj(vec![("201", manifest("222"))])),
+                    ]),
+                )]),
+            ),
+        ];
+        let shard_dir = steam.path().join("appcache").join("appinfo");
+        fs::create_dir_all(&shard_dir).unwrap();
+        fs::write(shard_dir.join("appinfo_00.vdf"), shard(0, &apps)).unwrap();
+
+        let discovery = discover_depots_from_steam(steam.path(), 100).unwrap();
+        assert_eq!(discovery.name, "Sharded Game");
+        assert_eq!(discovery.app_source, "appcache/appinfo/*.vdf");
+        assert_eq!(discovery.depots.len(), 1);
+        assert_eq!(discovery.depots[0].depot_id, 101);
+        assert_eq!(discovery.depots[0].depot_key.as_deref(), Some(key.as_str()));
+        assert_eq!(discovery.depots[0].manifest_gid.as_deref(), Some("987654321"));
+        assert_eq!(discovery.dlc.len(), 1);
+        assert_eq!(discovery.dlc[0].appid, 200);
+        assert_eq!(discovery.dlc[0].name.as_deref(), Some("Sharded DLC"));
+        assert_eq!(discovery.dlc[0].depots.len(), 1);
+        assert_eq!(discovery.dlc[0].depots[0].depot_id, 201);
+        assert_eq!(discovery.dlc[0].depots[0].manifest_gid.as_deref(), Some("222"));
     }
 
     #[test]

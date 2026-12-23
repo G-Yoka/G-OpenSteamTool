@@ -327,7 +327,7 @@ export function useAppController() {
     toggleGame: (game: GameConfig) => run(() => setGameEnabled(steamDir, game.appid, !game.enabled), "正在切换配置状态…", game.enabled ? "配置已禁用" : "配置已启用", ["games", "scan"]).catch(() => undefined),
     discoverDepots: async (appid: number) => {
       if (!appid) { notify("error", "请先输入有效 AppId"); return null; }
-      setActivity("working"); notify("working", "正在读取本地 appinfo.vdf 与 config.vdf…");
+      setActivity("working"); notify("working", "正在读取本地 appinfo 缓存与 config.vdf…");
       try {
         const result = await discoverDepots(steamDir, appid);
         const keyed = result.depots.filter((depot) => depot.depot_key).length;

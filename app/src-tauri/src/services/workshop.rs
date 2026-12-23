@@ -1531,13 +1531,10 @@ struct AppMeta {
 }
 
 fn load_app_meta(steam_dir: &Path) -> HashMap<u32, AppMeta> {
-    let Ok(data) = fs::read(steam_dir.join("appcache").join("appinfo.vdf")) else {
+    let Ok(cache) = crate::appinfo::load(steam_dir) else {
         return HashMap::new();
     };
-    let Ok(appinfo) = steam_vdf_parser::parse_appinfo(&data) else {
-        return HashMap::new();
-    };
-    let Some(root) = appinfo.as_obj() else {
+    let Some(root) = cache.document.as_obj() else {
         return HashMap::new();
     };
     let mut result = HashMap::new();

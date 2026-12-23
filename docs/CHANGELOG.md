@@ -1,5 +1,12 @@
 # 版本变更记录
 
+## v0.15.7
+
+- 修复新版 Steam 把 `appcache/appinfo.vdf` 拆成 `appcache/appinfo/appinfo_00.vdf` … `appinfo_ff.vdf` 之后，点「本地自动获取」报 `无法读取 …\appcache\appinfo.vdf: 系统找不到指定的文件。 (os error 2)` 的问题。新增 `appinfo` 读取模块：优先读 256 个 v42 分片（0x0756442A，含 44 字节头、索引、字符串表与 20 字节 SHA-1 后的二进制 VDF），再重组为 v41 交 `steam-vdf-parser` 解析；旧的单文件 `appinfo.vdf` 仍保留回退。创意工坊的 App 名称 / `workshopdepot` 读取也改走同一入口。
+- 「本地自动获取」、DLC 枚举与 Depot 归属标注在分片缓存上恢复；界面提示里的 `appinfo.vdf` 改为「appinfo 缓存」。
+- 新增回归测试：`appinfo::tests::loads_apps_from_shard_directory`、`appinfo::tests::skips_temp_files_and_corrupt_shards`、`manager::depot_discovery_tests::discover_depots_reads_the_sharded_appinfo_cache`。
+- 版本号在 `package.json`、`tauri.conf.json`、`Cargo.toml`、界面显示四处统一为 `0.15.7`。
+
 ## v0.15.6
 
 - 修复 Steam 客户端 11.34.72.15（build 1797451042）更新后启动报「Steam - 致命错误 / Failed to load steamui.dll」：新版 `steamui.dll` 新增了 `dwmapi.dll!DwmSetWindowAttribute` 静态导入，内置的 `dwmapi.dll` 代理 103 个导出却是 `DWMAPI.<name>` 裸名转发；dwmapi 不在 KnownDLLs，加载器按搜索顺序会解析回 Steam 根目录的代理自己，导出解析失败（193），`steamui.dll` 整个加载中止。现在 103 个转发改为绝对路径 `C:\Windows\System32\dwmapi.<name>`（导出名、序号不变）；源码与重建脚本见 `tools/dwmapi-proxy/`，并新增 `dwmapi_forwarders_are_absolute_system32_paths` 回归测试。

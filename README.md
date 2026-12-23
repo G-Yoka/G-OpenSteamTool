@@ -5,7 +5,7 @@
 
 Windows 上的 OpenSteamTool 桌面管理器：装组件、配游戏 Lua、生成数据通道、管下载通道、下载创意工坊内容、看日志，全在一个窗口里完成。
 
-- 当前版本：**v0.15.6**
+- 当前版本：**v0.15.7**
 - 系统要求：Windows 10 / 11 x64
 - 下载：[GitHub Releases](https://github.com/G-Yoka/G-OpenSteamTool/releases/latest)（便携单文件，DLL 已内嵌）
 
@@ -90,7 +90,7 @@ Get-Content .\SHA256SUMS.txt
 ## 常见问题
 
 **游戏明明有 DLC，工具却只列出一个或一个都没有？**
-工具只读取本机 Steam 缓存（`appinfo.vdf`）。商店页有、但本地没缓存的 DLC 不会凭空出现——在 Steam 里打开该 DLC 的商店页停留一下，让客户端缓存后，再点一次「本地自动获取」。
+工具只读取本机 Steam 缓存（`appinfo` 缓存）。商店页有、但本地没缓存的 DLC 不会凭空出现——在 Steam 里打开该 DLC 的商店页停留一下，让客户端缓存后，再点一次「本地自动获取」。
 
 **DLC 分组写着「含 Key」，可 AppId 那一行是空的？**
 Key 属于 DLC 的**内容 Depot 行**（例如 `4575721`），不在 DLC 的 AppId 行（`4575720`）上。分组条右侧的 `x/y 含 Key` 就是这一组的实际数量。

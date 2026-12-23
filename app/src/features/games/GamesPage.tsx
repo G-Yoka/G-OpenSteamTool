@@ -258,10 +258,10 @@ export function GamesPage({ controller }: { controller: AppController }) {
               <div className="discovery">
                 <div className="discovery-head">
                   <span className="discovery-title">本地发现</span>
-                  <span className="row-sub" title="只统计本地 appinfo.vdf 里已有的 DLC；商店页有、但本地未缓存的 DLC 不会出现在这里">
+                  <span className="row-sub" title="只统计本地 appinfo 缓存里已有的 DLC；商店页有、但本地未缓存的 DLC 不会出现在这里">
                     {discovery.dlc.length
                       ? `${discovery.dlc.length} 个 DLC，其中 ${discovery.dlc.filter((dlc) => dlc.key_found).length} 个含本地 Key`
-                      : "appinfo.vdf 里没有 DLC 记录；可先在 Steam 打开该游戏的 DLC 商店页，再重新获取"}
+                      : "appinfo 缓存里没有 DLC 记录；可先在 Steam 打开该游戏的 DLC 商店页，再重新获取"}
                   </span>
                 </div>
                 <DiscoveryRow

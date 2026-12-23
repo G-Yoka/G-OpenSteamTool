@@ -1,3 +1,4 @@
+pub mod appinfo;
 pub mod manager;
 pub mod services;
 
